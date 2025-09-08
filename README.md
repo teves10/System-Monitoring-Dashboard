@@ -5,26 +5,34 @@ It collects CPU, memory, disk, and network stats, logs them, and generates a sim
 
 ## Features
 
-* Monitors CPU, Memory, Disk, Network usage.
+* Bash scripts to collect CPU, memory, disk, and network usage.
 
-* Stores metrics in rotating logs.
+* Cron jobs to run monitoring at fixed intervals.
 
-* Generates a dashboard in HTML/CSS (no server needed).
+* Python parser to process logs and export data into JSON.
 
-* Runs automatically with Cron jobs.
+* HTML/CSS dashboard to display system metrics.
 
-* Minimal dependencies: works on any Linux system with Bash + Python3.
-
+* Chart.js integration for visual trend analysis.
+  
 ## Project Structure
 ```bash
-~/sysmon/
-├── logs/               # Metrics log storage
+/sysmon/
+├── logs/                     # Metrics log storage
 │   └── metrics.log
-├── reports/            # HTML reports
-│   └── dashboard.html
-├── monitor.sh          # Bash script for collecting metrics
-├── report.py           # Python script to generate HTML dashboard
-└── README.md           # This file
+├── reports/                  # HTML reports
+│   ├── dashboard.html        # Table-based report
+│   ├── dashboard_chart.html  # Chart.js standalone dashboard
+│   └── metrics.json          # JSON export
+├── flask_app/ 
+│   ├── templates/
+        └── index.html        # Chart.js dashboard
+│   ├── app.py                # Flask application
+│   ├── requirements.txt
+├── monitor.sh                # Bash script for collecting metrics
+├── report.py                 # Python script to generate HTML dashboard
+├── export_json.py            # Converts metrics.log → metrics.json
+└── README.md                 # This file
 ```
 
 ## Setup Instructions
@@ -34,24 +42,9 @@ mkdir -p ~/sysmon/logs ~/sysmon/reports
 cd ~/sysmon
 ```
 
-### 2. Add Bash monitoring script
+### 2. Collect Metrics
 
-Create monitor.sh:
-
-```bash
-#!/bin/bash
-LOG_DIR=~/sysmon/logs
-DATE=$(date +"%Y-%m-%d %H:%M:%S")
-
-CPU=$(top -bn1 | grep "Cpu(s)" | awk '{print 100 - $8"%"}')
-MEM=$(free -m | awk '/Mem:/ {printf "%.2f%%", $3/$2*100}')
-DISK=$(df -h / | awk 'NR==2 {print $5}')
-NET=$(ifstat 1 1 | awk 'NR==3 {print "In:"$1"KB/s Out:"$2"KB/s"}')
-
-echo "$DATE | CPU: $CPU | MEM: $MEM | DISK: $DISK | NET: $NET" >> $LOG_DIR/metrics.log
-```
-
-Make it executable:
+Make the script executable:
 
 ```bash
 chmod +x monitor.sh
@@ -77,19 +70,48 @@ Add (runs every 5 minutes):
 */5 * * * * ~/sysmon/monitor.sh
 ```
 
-### 4. Open in browser:
+### 4. Export to JSON
+
+```bash
+python3 export_json.py
+```
+
+### 5. Open in browser:
 
 ```bash
 xdg-open ~/sysmon/reports/dashboard.html
+xdg-open ~/sysmon/reports/dashboard_chart.html
+
 ```
 
+`reports/dashboard.html` → tables
+
+`reports/dashboard_chart.html` → charts
+
+### 6. Run Flask Web App
+
+Install dependencies:
+```bash
+cd flask_app
+pip install -r requirements.txt
+```
+
+Start the server:
+```bash
+python3 app.py
+```
+
+Open your browser:
+```bash
+http://127.0.0.1:5000
+```
 
 
 ## Requirements
 
 * Bash (default on Linux)
 
-* Python 3.x
+* Python 3.8+
 
 * Cron (pre-installed on most Linux systems)
 
